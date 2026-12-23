@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import datetime as dt
 
-import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from angkot import ATURAN, MasalahRute, jalankan, muat_graf, rencanakan
+from angkot.animasi import html_animasi
 
 st.set_page_config(page_title="Rute Angkot Kota Sukabumi", page_icon="🚐", layout="wide")
 
@@ -24,7 +25,6 @@ def graf():
 G = graf()
 NAMA = sorted(G.simpul, key=lambda n: G.simpul[n].kode)
 LABEL = {n: f"{G.simpul[n].kode} · {n}" for n in NAMA}
-WARNA_LEG = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b", "#e377c2"]
 
 # ------------------------------ Masukan ------------------------------
 with st.sidebar:
@@ -87,28 +87,9 @@ else:
                    f"{f['periode'].replace('_', ' ')} · kecepatan {f['kecepatan_kmj']} km/jam · "
                    f"waktu tunggu {f['waktu_tunggu_mnt']} menit".replace(",", "."))
     with kanan:
-        st.subheader("Peta skematis rute")
-        fig, ax = plt.subplots(figsize=(6, 4.6))
-        for s in G.sisi.values():
-            a, b = G.simpul[s.asal], G.simpul[s.tujuan]
-            ls = ":" if s.kode in ditutup else "-"
-            ax.plot([a.bujur, b.bujur], [a.lintang, b.lintang], ls, color="#c9c9c9", lw=0.8, zorder=1)
-        for i, leg in enumerate(rencana.legs):
-            for kode in leg.sisi:
-                s = G.sisi[kode]
-                a, b = G.simpul[s.asal], G.simpul[s.tujuan]
-                ax.annotate("", xy=(b.bujur, b.lintang), xytext=(a.bujur, a.lintang),
-                            arrowprops=dict(arrowstyle="-|>", color=WARNA_LEG[i % 7], lw=2.4))
-        for n in G.simpul.values():
-            ax.scatter(n.bujur, n.lintang, s=14, color="#555555", zorder=2)
-        for n in (awal, tujuan):
-            s = G.simpul[n]
-            ax.scatter(s.bujur, s.lintang, s=90, color="#111111", zorder=3)
-            ax.annotate(s.kode, (s.bujur, s.lintang), xytext=(4, 4), textcoords="offset points",
-                        fontsize=9, weight="bold")
-        ax.set_xlabel("Bujur"); ax.set_ylabel("Lintang")
-        ax.tick_params(labelsize=7); ax.grid(alpha=0.25)
-        st.pyplot(fig, use_container_width=True)
+        st.subheader("Animasi pencarian dan perjalanan")
+        # simpul diekspansi menyala, rute tergambar, lalu angkot berjalan dari titik awal ke tujuan
+        components.html(html_animasi(G, rencana, algoritma), height=455)
 
 # ------------------------------ Tab tambahan ------------------------------
 tab1, tab2, tab3 = st.tabs(["Perbandingan algoritma", "Jejak reasoning", "Basis pengetahuan"])
